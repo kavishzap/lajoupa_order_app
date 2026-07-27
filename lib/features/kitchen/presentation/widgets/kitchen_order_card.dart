@@ -4,6 +4,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_decorations.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../order/data/models/order_model.dart';
+import '../../../order/presentation/widgets/order_display_styles.dart';
+import '../../../order/presentation/widgets/order_info_row.dart';
 import '../../../order/presentation/widgets/order_line_items_list.dart';
 
 class KitchenOrderCard extends StatelessWidget {
@@ -34,8 +36,6 @@ class KitchenOrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(18),
@@ -50,42 +50,40 @@ class KitchenOrderCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(order.orderNumber, style: theme.textTheme.titleLarge),
-                    const SizedBox(height: 4),
+                    Text(order.orderNumber, style: OrderDisplayStyles.headline),
+                    const SizedBox(height: 6),
                     Text(
                       _formatDateTime(order.createdAt),
-                      style: theme.textTheme.bodyMedium,
+                      style: OrderDisplayStyles.bodySecondary,
                     ),
                   ],
                 ),
               ),
               Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
                   color: AppColors.accentSoft,
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Text(
+                child: Text(
                   'Pending',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                  style: OrderDisplayStyles.badge.copyWith(
                     color: AppColors.accent,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          _InfoRow(label: 'Table', value: order.table),
-          const SizedBox(height: 6),
-          _InfoRow(label: 'Name', value: order.reference),
           const SizedBox(height: 16),
+          OrderInfoRow(label: 'Table', value: order.table),
+          const SizedBox(height: 8),
+          OrderInfoRow(label: 'Name', value: order.reference),
+          const SizedBox(height: 18),
           const Divider(height: 1),
-          const SizedBox(height: 16),
-          Text('Items', style: theme.textTheme.titleMedium),
-          const SizedBox(height: 12),
+          const SizedBox(height: 18),
+          const Text('Items', style: OrderDisplayStyles.body),
+          const SizedBox(height: 14),
           OrderLineItemsList(items: order.items),
           const SizedBox(height: 12),
           AppButton(
@@ -97,30 +95,6 @@ class KitchenOrderCard extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Row(
-      children: [
-        SizedBox(
-          width: 56,
-          child: Text(label, style: theme.textTheme.bodyMedium),
-        ),
-        Expanded(
-          child: Text(value, style: theme.textTheme.titleMedium),
-        ),
-      ],
     );
   }
 }

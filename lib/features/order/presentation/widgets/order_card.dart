@@ -5,6 +5,8 @@ import '../../../../core/theme/app_decorations.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../data/models/order_model.dart';
+import 'order_display_styles.dart';
+import 'order_info_row.dart';
 import 'order_line_items_list.dart';
 
 class OrderCard extends StatelessWidget {
@@ -36,7 +38,6 @@ class OrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final isCompleted = order.status;
 
     return Container(
@@ -53,47 +54,45 @@ class OrderCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(order.orderNumber, style: theme.textTheme.titleLarge),
-                    const SizedBox(height: 4),
+                    Text(order.orderNumber, style: OrderDisplayStyles.headline),
+                    const SizedBox(height: 6),
                     Text(
                       _formatDateTime(order.createdAt),
-                      style: theme.textTheme.bodyMedium,
+                      style: OrderDisplayStyles.bodySecondary,
                     ),
                   ],
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
                   color: isCompleted ? AppColors.successSoft : AppColors.surfaceMuted,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
                   isCompleted ? 'Completed' : 'Pending',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                  style: OrderDisplayStyles.badge.copyWith(
                     color: isCompleted ? AppColors.success : AppColors.textSecondary,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          _InfoRow(label: 'Table', value: order.table),
-          const SizedBox(height: 6),
-          _InfoRow(label: 'Name', value: order.reference),
-          const SizedBox(height: 6),
-          _InfoRow(
+          const SizedBox(height: 16),
+          OrderInfoRow(label: 'Table', value: order.table),
+          const SizedBox(height: 8),
+          OrderInfoRow(label: 'Name', value: order.reference),
+          const SizedBox(height: 8),
+          OrderInfoRow(
             label: 'Total',
             value: _money(order.orderTotal),
             valueColor: AppColors.accent,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
           const Divider(height: 1),
-          const SizedBox(height: 16),
-          Text('Items', style: theme.textTheme.titleMedium),
-          const SizedBox(height: 12),
+          const SizedBox(height: 18),
+          const Text('Items', style: OrderDisplayStyles.body),
+          const SizedBox(height: 14),
           OrderLineItemsList(items: order.items),
           const SizedBox(height: 12),
           AppButton(
@@ -115,38 +114,6 @@ class OrderCard extends StatelessWidget {
           ],
         ],
       ),
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({
-    required this.label,
-    required this.value,
-    this.valueColor,
-  });
-
-  final String label;
-  final String value;
-  final Color? valueColor;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Row(
-      children: [
-        SizedBox(
-          width: 56,
-          child: Text(label, style: theme.textTheme.bodyMedium),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            style: theme.textTheme.titleMedium?.copyWith(color: valueColor),
-          ),
-        ),
-      ],
     );
   }
 }
