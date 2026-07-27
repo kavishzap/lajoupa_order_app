@@ -53,30 +53,34 @@ class OrderLineItemsList extends StatelessWidget {
               if (item.addOns.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 ...item.addOns.map(
-                  (addon) => Padding(
-                    padding: const EdgeInsets.only(left: 12, bottom: 4),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '＋ ',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: const Color(0xFF8E8E93),
+                  (addon) {
+                    final totalQty = addon.quantity * item.quantity;
+                    final totalPrice = addon.lineTotal * item.quantity;
+                    return Padding(
+                      padding: const EdgeInsets.only(left: 12, bottom: 4),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '＋ ',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: const Color(0xFF8E8E93),
+                            ),
                           ),
-                        ),
-                        Expanded(
-                          child: Text(
-                            '${addon.name} × ${addon.quantity}',
+                          Expanded(
+                            child: Text(
+                              '${addon.name} × $totalQty',
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                          ),
+                          Text(
+                            _money(totalPrice),
                             style: theme.textTheme.bodyMedium,
                           ),
-                        ),
-                        Text(
-                          _money(addon.lineTotal),
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                      ],
-                    ),
-                  ),
+                        ],
+                      ),
+                    );
+                  },
                 ),
               ],
             ],

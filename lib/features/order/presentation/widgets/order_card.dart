@@ -12,10 +12,12 @@ class OrderCard extends StatelessWidget {
     super.key,
     required this.order,
     required this.onPrint,
+    this.onDelete,
   });
 
   final OrderModel order;
   final VoidCallback onPrint;
+  final VoidCallback? onDelete;
 
   String _formatDateTime(DateTime? value) {
     if (value == null) return '—';
@@ -101,6 +103,16 @@ class OrderCard extends StatelessWidget {
             height: 48,
             onPressed: onPrint,
           ),
+          if (!isCompleted && onDelete != null) ...[
+            const SizedBox(height: 10),
+            AppButton(
+              label: 'Delete',
+              icon: Icons.delete_outline_rounded,
+              variant: AppButtonVariant.danger,
+              height: 48,
+              onPressed: onDelete,
+            ),
+          ],
         ],
       ),
     );

@@ -66,8 +66,8 @@ class OrderRepository {
     return orderNumber;
   }
 
-  Future<List<OrderModel>> getOrdersLast24Hours() async {
-    final cutoff = DateTime.now().subtract(const Duration(hours: 24));
+  Future<List<OrderModel>> getOrdersLast48Hours() async {
+    final cutoff = DateTime.now().subtract(const Duration(hours: 48));
 
     final response = await _client
         .from('orders')
@@ -80,6 +80,9 @@ class OrderRepository {
         .map((item) => OrderModel.fromJson(item as Map<String, dynamic>))
         .toList();
   }
+
+  /// Kept for callers that still expect the old name.
+  Future<List<OrderModel>> getOrdersLast24Hours() => getOrdersLast48Hours();
 
   Future<List<OrderModel>> getPendingOrders() async {
     final cutoff = DateTime.now().subtract(const Duration(hours: 24));
@@ -103,6 +106,16 @@ class OrderRepository {
         .update({'status': true})
         .eq('id', orderId)
         .eq('order_company_email', _companyEmail);
+  }
+
+  /// Deletes a pending order only (`status = false`).
+  Future<void> deletePendingOrder(int orderId) async {
+    await _client
+        .from('orders')
+        .delete()
+        .eq('id', orderId)
+        .eq('order_company_email', _companyEmail)
+        .eq('status', false);
   }
 
   void subscribeToKitchenOrders({

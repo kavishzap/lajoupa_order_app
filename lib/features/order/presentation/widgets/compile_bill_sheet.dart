@@ -23,6 +23,20 @@ Future<void> showCompileBillSheet({
   );
 }
 
+class _CustomerOption {
+  const _CustomerOption({
+    required this.name,
+    required this.table,
+    required this.orderCount,
+    required this.total,
+  });
+
+  final String name;
+  final String table;
+  final int orderCount;
+  final double total;
+}
+
 class CompileBillSheet extends StatefulWidget {
   const CompileBillSheet({super.key, required this.orders});
 
@@ -47,13 +61,47 @@ class _CompileBillSheetState extends State<CompileBillSheet> {
     super.dispose();
   }
 
+  List<_CustomerOption> get _customers {
+    final grouped = <String, _CustomerOption>{};
+
+    for (final order in widget.orders) {
+      final name = order.reference.trim();
+      if (name.isEmpty) continue;
+
+      final table = order.table.trim();
+      final key = '${name.toLowerCase()}|$table';
+      final existing = grouped[key];
+      if (existing == null) {
+        grouped[key] = _CustomerOption(
+          name: name,
+          table: table,
+          orderCount: 1,
+          total: order.orderTotal,
+        );
+      } else {
+        grouped[key] = _CustomerOption(
+          name: existing.name,
+          table: existing.table,
+          orderCount: existing.orderCount + 1,
+          total: existing.total + order.orderTotal,
+        );
+      }
+    }
+
+    final customers = grouped.values.toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return customers;
+  }
+
   void _applyFilter() {
     final table = _tableController.text.trim().toLowerCase();
     final name = _nameController.text.trim().toLowerCase();
 
-    if (table.isEmpty) {
+    if (table.isEmpty && name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter a table number to filter orders.')),
+        const SnackBar(
+          content: Text('Enter a table number or customer name to filter.'),
+        ),
       );
       return;
     }
@@ -62,11 +110,178 @@ class _CompileBillSheetState extends State<CompileBillSheet> {
       _hasFiltered = true;
       _lastFilterName = _nameController.text.trim();
       _filtered = widget.orders.where((order) {
-        final tableMatch = order.table.trim().toLowerCase() == table;
-        if (name.isEmpty) return tableMatch;
-        return tableMatch && order.reference.trim().toLowerCase() == name;
+        final tableMatch = table.isEmpty ||
+            order.table.trim().toLowerCase() == table;
+        final nameMatch = name.isEmpty ||
+            order.reference.trim().toLowerCase() == name;
+        return tableMatch && nameMatch;
       }).toList();
     });
+  }
+
+  void _selectCustomer(_CustomerOption customer) {
+    _nameController.text = customer.name;
+    _tableController.text = customer.table;
+    _applyFilter();
+  }
+
+  Future<void> _showCustomers() async {
+    final customers = _customers;
+    if (customers.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No customer names found in the last 48 hours.'),
+        ),
+      );
+      return;
+    }
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        var query = '';
+
+        return SafeArea(
+          child: Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+            ),
+            child: DraggableScrollableSheet(
+              expand: false,
+              initialChildSize: 0.7,
+              minChildSize: 0.4,
+              maxChildSize: 0.92,
+              builder: (context, scrollController) {
+                return StatefulBuilder(
+                  builder: (context, setSheetState) {
+                    final filtered = query.trim().isEmpty
+                        ? customers
+                        : customers.where((customer) {
+                            final q = query.trim().toLowerCase();
+                            return customer.name.toLowerCase().contains(q) ||
+                                customer.table.toLowerCase().contains(q);
+                          }).toList();
+
+                    return Column(
+                      children: [
+                        const SizedBox(height: 12),
+                        Container(
+                          width: 40,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: AppColors.borderStrong,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Customers',
+                                  style: theme.textTheme.headlineSmall,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Last 48 hours • tap a name to compile their bill',
+                                  style: theme.textTheme.bodyMedium,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                          child: TextField(
+                            autofocus: false,
+                            textCapitalization: TextCapitalization.words,
+                            onChanged: (value) {
+                              setSheetState(() => query = value);
+                            },
+                            decoration: const InputDecoration(
+                              labelText: 'Search',
+                              hintText: 'Name or table',
+                              prefixIcon: Icon(Icons.search_rounded),
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: filtered.isEmpty
+                              ? Center(
+                                  child: Text(
+                                    'No customers match your search.',
+                                    style: theme.textTheme.bodyMedium,
+                                  ),
+                                )
+                              : ListView.separated(
+                                  controller: scrollController,
+                                  padding:
+                                      const EdgeInsets.fromLTRB(12, 8, 12, 24),
+                                  itemCount: filtered.length,
+                                  separatorBuilder: (_, __) =>
+                                      const SizedBox(height: 4),
+                                  itemBuilder: (context, index) {
+                                    final customer = filtered[index];
+                                    return ListTile(
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                      leading: CircleAvatar(
+                                        backgroundColor: AppColors.accentSoft,
+                                        foregroundColor: AppColors.accent,
+                                        child: Text(
+                                          customer.name.isNotEmpty
+                                              ? customer.name[0].toUpperCase()
+                                              : '?',
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                      title: Text(
+                                        customer.name,
+                                        style: theme.textTheme.titleMedium,
+                                      ),
+                                      subtitle: Text(
+                                        customer.table.isEmpty
+                                            ? '${customer.orderCount} order(s)'
+                                            : 'Table ${customer.table} • ${customer.orderCount} order(s)',
+                                      ),
+                                      trailing: Text(
+                                        CurrencyFormatter.format(customer.total),
+                                        style:
+                                            theme.textTheme.titleSmall?.copyWith(
+                                          color: AppColors.accent,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      onTap: () {
+                                        Navigator.pop(sheetContext);
+                                        _selectCustomer(customer);
+                                      },
+                                    );
+                                  },
+                                ),
+                        ),
+                      ],
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        );
+      },
+    );
   }
 
   double get _compiledTotal =>
@@ -124,7 +339,7 @@ class _CompileBillSheetState extends State<CompileBillSheet> {
                 Text('Compile Bill', style: theme.textTheme.headlineSmall),
                 const SizedBox(height: 8),
                 Text(
-                  'Filter orders by table. Add a name to narrow results or before printing.',
+                  'Filter by table and/or name, or pick a customer from the last 48 hours.',
                   style: theme.textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 20),
@@ -154,6 +369,14 @@ class _CompileBillSheetState extends State<CompileBillSheet> {
                   height: 48,
                   onPressed: _applyFilter,
                 ),
+                const SizedBox(height: 12),
+                AppButton(
+                  label: 'View Customers',
+                  icon: Icons.people_outline_rounded,
+                  variant: AppButtonVariant.outline,
+                  height: 48,
+                  onPressed: _showCustomers,
+                ),
                 if (_hasFiltered) ...[
                   const SizedBox(height: 24),
                   Row(
@@ -176,8 +399,8 @@ class _CompileBillSheetState extends State<CompileBillSheet> {
                   if (_filtered.isEmpty)
                     Text(
                       _lastFilterName.isEmpty
-                          ? 'No orders found for this table in the last 24 hours.'
-                          : 'No orders found for this table and name in the last 24 hours.',
+                          ? 'No orders found for this table in the last 48 hours.'
+                          : 'No orders found for this filter in the last 48 hours.',
                       style: theme.textTheme.bodyMedium,
                     )
                   else

@@ -64,13 +64,17 @@ class CartLineItem extends StatelessWidget {
             Text('Add-ons', style: theme.textTheme.titleMedium),
             const SizedBox(height: 4),
             ...item.addOns.map(
-              (addon) => Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(
-                  '• ${addon.name} x${addon.quantity} (${_formatPrice(addon.lineTotal)})',
-                  style: theme.textTheme.bodyMedium,
-                ),
-              ),
+              (addon) {
+                final totalQty = addon.quantity * item.quantity;
+                final totalPrice = addon.lineTotal * item.quantity;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Text(
+                    '• ${addon.name} x$totalQty (${_formatPrice(totalPrice)})',
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                );
+              },
             ),
           ],
           const SizedBox(height: 12),

@@ -87,6 +87,12 @@ class ReceiptBuilder {
     return styles.copyWith(codeTable: _codeTable);
   }
 
+  /// ESC/POS pulse for a cash drawer on the printer's RJ11 kick port.
+  static Future<List<int>> buildOpenDrawer() async {
+    final generator = await _generator();
+    return generator.drawer();
+  }
+
   static Future<List<int>> buildCompiledBillReceipt({
     required List<OrderModel> orders,
     required String table,
@@ -205,14 +211,16 @@ class ReceiptBuilder {
       }
 
       for (final addon in item.addOns) {
+        final totalQty = addon.quantity * item.quantity;
+        final totalPrice = addon.lineTotal * item.quantity;
         bytes.addAll(generator.row([
           PosColumn(
-            text: _safeText('  + ${addon.name} x${addon.quantity}'),
+            text: _safeText('  + ${addon.name} x$totalQty'),
             width: 8,
             styles: _baseStyle,
           ),
           PosColumn(
-            text: CurrencyFormatter.format(addon.lineTotal),
+            text: CurrencyFormatter.format(totalPrice),
             width: 4,
             styles: _withBase(const PosStyles(align: PosAlign.right)),
           ),
@@ -347,6 +355,8 @@ class ReceiptBuilder {
       ),
       ...generator.feed(2),
       ...generator.cut(),
+      // Pulse the cash drawer connected to the printer's RJ11 kick port.
+      ...generator.drawer(),
     ];
   }
 }

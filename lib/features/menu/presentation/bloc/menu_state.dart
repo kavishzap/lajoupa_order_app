@@ -48,17 +48,29 @@ class MenuState extends Equatable {
   final ProductSortOption sortOption;
   final String? errorMessage;
 
-  List<CategoryModel> get menuCategories => categories
-      .where(
-        (category) =>
-            category.categoryName.trim().toLowerCase() != 'add on',
-      )
-      .toList();
+  List<CategoryModel> get menuCategories {
+    final eveningCategoryNames = products
+        .where(
+          (product) =>
+              _isMenuProduct(product) && product.isEveningProduct,
+        )
+        .map((product) => (product.productCategory ?? '').trim().toLowerCase())
+        .where((name) => name.isNotEmpty)
+        .toSet();
+
+    return categories
+        .where(
+          (category) =>
+              category.categoryName.trim().toLowerCase() != 'add on' &&
+              eveningCategoryNames
+                  .contains(category.categoryName.trim().toLowerCase()),
+        )
+        .toList();
+  }
 
   bool get hasCategories => menuCategories.isNotEmpty;
   bool get hasProducts => products.any(
-        (product) =>
-            product.productCategory?.trim().toLowerCase() != 'add on',
+        (product) => _isMenuProduct(product) && product.isEveningProduct,
       );
   bool get hasSearchQuery => searchQuery.trim().isNotEmpty;
   bool get hasResults => filteredProducts.isNotEmpty;
@@ -97,4 +109,8 @@ class MenuState extends Equatable {
         sortOption,
         errorMessage,
       ];
+}
+
+bool _isMenuProduct(ProductModel product) {
+  return (product.productCategory ?? '').trim().toLowerCase() != 'add on';
 }

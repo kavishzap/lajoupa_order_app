@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../app.dart';
+import '../../../core/printing/print_helper.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_decorations.dart';
 import '../../../core/widgets/app_button.dart';
@@ -91,9 +92,20 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Dashboard',
-                style: theme.textTheme.headlineMedium,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Dashboard',
+                      style: theme.textTheme.headlineMedium,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Open cash drawer',
+                    onPressed: () => openCashDrawer(context),
+                    icon: const Icon(Icons.point_of_sale_outlined),
+                  ),
+                ],
               ),
               const SizedBox(height: 8),
               Text(

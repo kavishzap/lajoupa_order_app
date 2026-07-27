@@ -50,11 +50,23 @@ class MenuCubit extends Cubit<MenuState> {
 
   List<ProductModel> get addOnProducts => state.products
       .where(MenuRepository.isAddOnProduct)
+      .where((product) => product.isEveningProduct)
       .toList();
 
   MenuState _applyFilters(MenuState current) {
+    final availableCategories = current.menuCategories
+        .map((category) => category.categoryName.trim().toLowerCase())
+        .toSet();
+
+    if (current.selectedCategory != 'All' &&
+        !availableCategories
+            .contains(current.selectedCategory.trim().toLowerCase())) {
+      current = current.copyWith(selectedCategory: 'All');
+    }
+
     var filtered = current.products
         .where((product) => !MenuRepository.isAddOnProduct(product))
+        .where((product) => product.isEveningProduct)
         .toList();
 
     if (current.selectedCategory != 'All') {

@@ -14,7 +14,7 @@ class OrdersCubit extends Cubit<OrdersState> {
     emit(state.copyWith(status: OrdersStatus.loading, clearError: true));
 
     try {
-      final orders = await _repository.getOrdersLast24Hours();
+      final orders = await _repository.getOrdersLast48Hours();
       emit(
         state.copyWith(
           status: OrdersStatus.loaded,
@@ -42,5 +42,25 @@ class OrdersCubit extends Cubit<OrdersState> {
 
   void clearFilters() {
     emit(state.copyWith(clearFilters: true));
+  }
+
+  Future<bool> deletePendingOrder(int orderId) async {
+    try {
+      await _repository.deletePendingOrder(orderId);
+      emit(
+        state.copyWith(
+          orders: state.orders.where((order) => order.id != orderId).toList(),
+          clearError: true,
+        ),
+      );
+      return true;
+    } catch (_) {
+      emit(
+        state.copyWith(
+          errorMessage: 'Could not delete order. Please try again.',
+        ),
+      );
+      return false;
+    }
   }
 }

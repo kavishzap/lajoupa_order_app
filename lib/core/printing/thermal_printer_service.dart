@@ -220,6 +220,17 @@ class ThermalPrinterService {
     }
   }
 
+  Future<void> openCashDrawer() async {
+    try {
+      final bytes = await ReceiptBuilder.buildOpenDrawer();
+      await printBytes(bytes);
+    } on ThermalPrinterException {
+      rethrow;
+    } catch (e) {
+      throw ThermalPrinterException('Could not open cash drawer: $e');
+    }
+  }
+
   Future<bool> _writeBluetoothBytes(List<int> bytes) async {
     const chunkSize = 4096;
     for (var offset = 0; offset < bytes.length; offset += chunkSize) {

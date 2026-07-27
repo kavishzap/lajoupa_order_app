@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/printing/print_helper.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../menu/presentation/widgets/menu_empty_state.dart';
 import '../../../menu/presentation/widgets/menu_shimmer.dart';
 import '../../data/models/order_model.dart';
@@ -39,6 +40,52 @@ class _ViewOrdersPageState extends State<ViewOrdersPage> {
 
   void _printOrder(OrderModel order) {
     printOrderReceipt(context, order);
+  }
+
+  Future<void> _confirmAndDelete(OrderModel order) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          title: const Text('Delete order?'),
+          content: Text(
+            'Permanently delete ${order.orderNumber}? This cannot be undone.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.error,
+              ),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    final deleted =
+        await context.read<OrdersCubit>().deletePendingOrder(order.id);
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          deleted
+              ? '${order.orderNumber} deleted'
+              : 'Could not delete ${order.orderNumber}. Please try again.',
+        ),
+      ),
+    );
   }
 
   @override
@@ -153,7 +200,7 @@ class _ViewOrdersPageState extends State<ViewOrdersPage> {
                   child: Text(
                     state.hasActiveFilters
                         ? 'Showing ${filteredOrders.length} of ${state.orders.length} order(s)'
-                        : 'Last 24 hours • ${state.orders.length} order(s)',
+                        : 'Last 48 hours • ${state.orders.length} order(s)',
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                 ),
@@ -164,7 +211,7 @@ class _ViewOrdersPageState extends State<ViewOrdersPage> {
                         icon: Icons.receipt_long_outlined,
                         title: 'No orders yet',
                         message:
-                            'Orders from the last 24 hours will appear here.',
+                            'Orders from the last 48 hours will appear here.',
                       )
                     : filteredOrders.isEmpty
                         ? MenuEmptyState(
@@ -192,6 +239,9 @@ class _ViewOrdersPageState extends State<ViewOrdersPage> {
                                 return OrderCard(
                                   order: order,
                                   onPrint: () => _printOrder(order),
+                                  onDelete: order.status
+                                      ? null
+                                      : () => _confirmAndDelete(order),
                                 );
                               },
                             ),

@@ -31,6 +31,8 @@ class ProductModel extends Equatable {
   final bool? evening;
   final String? supplier;
 
+  bool get isEveningProduct => evening == true;
+
   factory ProductModel.fromJson(Map<String, dynamic> json) {
     return ProductModel(
       id: json['id']?.toString() ?? '',

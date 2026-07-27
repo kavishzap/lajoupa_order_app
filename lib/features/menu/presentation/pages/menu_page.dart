@@ -141,10 +141,12 @@ class _MenuPageState extends State<MenuPage> {
     }
 
     final menuProducts = state.products
-        .where((product) => !product.productCategory
-            .toString()
-            .toLowerCase()
-            .contains('add on'))
+        .where(
+          (product) =>
+              (product.productCategory ?? '').trim().toLowerCase() !=
+                  'add on' &&
+              product.isEveningProduct,
+        )
         .toList();
 
     if (menuProducts.isEmpty) {

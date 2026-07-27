@@ -33,6 +33,14 @@ Future<void> printCompiledBillReceipt(
   );
 }
 
+Future<void> openCashDrawer(BuildContext context) {
+  return _printWithPicker(
+    context,
+    onPrint: () => ThermalPrinterService.instance.openCashDrawer(),
+    successMessage: 'Cash drawer opened',
+  );
+}
+
 Future<void> showPrinterSetup(BuildContext context) async {
   final selected = await showPrinterPickerSheet(context);
   if (selected == null || !context.mounted) return;
